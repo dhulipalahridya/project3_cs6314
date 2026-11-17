@@ -1,0 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
+import { Link, useParams } from 'react-router';
+import api from '../lib/api.js';
+export default function UserDetail() { const { userId } = useParams(); const query = useQuery({ queryKey: ['user', userId], queryFn: async () => (await api.get(`/user/${userId}`)).data }); if (query.isPending) return <div className="screen-state">Loading profile...</div>; if (query.error?.response?.status === 404) return <p className="notice">This user does not exist.</p>; if (query.isError) return <p className="form-error">Unable to load this profile.</p>; const user = query.data; return <section className="profile-view"><p className="eyebrow">Profile</p><h1>{user.first_name} {user.last_name}</h1><p className="muted">{user.location}</p><hr /><h2>About</h2><p>{user.description}</p><h2>Occupation</h2><p>{user.occupation}</p><Link className="button-link" to={`/users/${user._id}/photos`}>View photos</Link></section>; }

@@ -1,0 +1,14 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useParams } from 'react-router';
+import api from '../lib/api.js';
+import MoviePhoto from '../components/MoviePhoto.jsx';
+
+function formatDate(value) { return new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }); }
+export default function UserPhotos() {
+  const { userId } = useParams(); const queryClient = useQueryClient(); const photos = useQuery({ queryKey: ['photos', userId], queryFn: async () => (await api.get(`/photosOfUser/${userId}`)).data }); const [drafts, setDrafts] = useState({});
+  const commentMutation = useMutation({ mutationFn: async ({ photoId, comment }) => (await api.post(`/commentsOfPhoto/${photoId}`, { comment })).data, onSuccess: (_comment, variables) => { setDrafts((current) => ({ ...current, [variables.photoId]: '' })); queryClient.invalidateQueries({ queryKey: ['photos', userId] }); } });
+  function submitComment(event, photoId) { event.preventDefault(); const comment = drafts[photoId] || ''; if (!comment.trim()) return; commentMutation.mutate({ photoId, comment }); }
+  if (photos.isPending) return <div className="screen-state">Loading photos...</div>; if (photos.error?.response?.status === 404) return <p className="notice">This user does not exist.</p>; if (photos.isError) return <p className="form-error">Unable to load this user&apos;s photos.</p>; if (!photos.data.length) return <p className="notice">This user has not shared any photos yet.</p>;
+  return <section className="photos-view"><p className="eyebrow">Photo album</p><h1>Shared photos</h1>{photos.data.map((photo) => <article className="photo-card" key={photo._id}><MoviePhoto photo={photo} /><p className="caption">Shared {formatDate(photo.date_time)}</p><h2>Comments ({photo.comments.length})</h2>{photo.comments.length ? photo.comments.map((comment) => <div className="comment" key={comment._id}><p><Link to={`/users/${comment.user._id}`}>{comment.user.first_name} {comment.user.last_name}</Link> <span className="muted">· {formatDate(comment.date_time)}</span></p><p>{comment.comment}</p></div>) : <p className="muted">No comments yet.</p>}<form className="comment-form" onSubmit={(event) => submitComment(event, photo._id)}><label htmlFor={`comment-${photo._id}`}>Add a comment</label><textarea id={`comment-${photo._id}`} value={drafts[photo._id] || ''} onChange={(event) => setDrafts((current) => ({ ...current, [photo._id]: event.target.value }))} rows="3" placeholder="Share your thoughts..." /><button type="submit" disabled={commentMutation.isPending}>{commentMutation.isPending ? 'Posting...' : 'Post comment'}</button>{commentMutation.isError && <p className="form-error" role="alert">{commentMutation.error.response?.data?.error || 'Unable to post comment.'}</p>}</form></article>)}</section>;
+}
