@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "concurrently --kill-others \"npm run server\" \"npm run client\"",
     "server": "nodemon webServer.js",
-    "client": "vite --open --port 3000",
+    "client": "vite --port 3000",
     "build": "vite build",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
