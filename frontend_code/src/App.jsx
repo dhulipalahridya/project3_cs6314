@@ -10,6 +10,6 @@ export default function App() {
   const session = useQuery({ queryKey: ['session'], queryFn: async () => (await api.get('/admin/me')).data, retry: false });
   if (isLoginRoute) return <><Header user={null} /><Outlet /></>;
   if (session.isPending) return <div className="screen-state">Checking your session...</div>;
-  if (session.isError) return <Navigate to="/login-register" replace />;
+  if (session.isError) { console.warn('[frontend] Session restoration failed; redirecting to login.'); return <Navigate to="/login-register" replace />; }
   return <><Header user={session.data} /><div className="app-layout"><aside><UserList /></aside><main><Outlet /></main></div></>;
 }
