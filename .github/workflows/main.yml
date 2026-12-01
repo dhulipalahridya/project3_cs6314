@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install root dependencies
+        run: npm ci
+      - name: Install test dependencies
+        working-directory: test
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Build frontend
+        run: npm run build
+      - name: Seed CI database
+        env:
+          MONGO_URL: mongodb://127.0.0.1:27017/project4_ci
+          SESSION_SECRET: ci-test-secret
+          CLIENT_ORIGIN: http://localhost:3000
+          PORT: 3001
+        run: node loadDatabase.js
+      - name: Start backend
+        env:
+          MONGO_URL: mongodb://127.0.0.1:27017/project4_ci
+          SESSION_SECRET: ci-test-secret
+          CLIENT_ORIGIN: http://localhost:3000
+          PORT: 3001
+        run: node webServer.js > server.log 2>&1 &
+      - name: Wait for backend
+        run: |
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:3001/health; then exit 0; fi
+            sleep 1
+          done
+          cat server.log
+          exit 1
+      - name: Run integration tests
+        working-directory: test
+        env:
+          API_BASE_URL: http://127.0.0.1:3001
+        run: npm test

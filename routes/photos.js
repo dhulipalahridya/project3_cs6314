@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.js';
-import { getPhotosOfUser } from '../controllers/photoController.js';
+import { getPhotosOfUser, toggleLike } from '../controllers/photoController.js';
 
 const router = Router();
 
@@ -9,5 +9,6 @@ router.use(requireAuth);
 
 /** GET /photosOfUser/:id */
 router.get('/:id', getPhotosOfUser);
+router.post('/:photoId/like', toggleLike);
 
 export default router;

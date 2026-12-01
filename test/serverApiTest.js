@@ -1,6 +1,7 @@
 /**
- * Regression tests for the read-only P2 endpoints after P3 authentication.
- * Preserve P2's exact response shapes, data relationships, and error codes.
+ * P4 regression tests for P3 authenticated read-only endpoints.
+ * Preserve P3 data relationships and error codes, with full Cloudinary photo
+ * URLs and the new likes field in photo responses.
  * Run after resetting the database with node loadDatabase.js.
  */
 import assert from 'node:assert/strict';
@@ -14,7 +15,7 @@ import {
 const modelUsers = models.userListModel();
 const userListKeys = ['_id', 'first_name', 'last_name'];
 const userDetailKeys = [...userListKeys, 'location', 'description', 'occupation'];
-const photoKeys = ['_id', 'user_id', 'file_name', 'date_time', 'comments'];
+const photoKeys = ['_id', 'user_id', 'file_name', 'date_time', 'comments', 'likes'];
 const commentKeys = ['_id', 'comment', 'date_time', 'user'];
 
 function matchUserByName(users, modelUser) {
@@ -28,7 +29,25 @@ function expectedPhotosOf(modelUserId) {
     .map((photo) => ({ ...photo, comments: photo.comments || [] }));
 }
 
-describe('P3 regression: authenticated P2 GET endpoints', function () {
+// Seed photos are from the shared, instructor-supplied Cloudinary collection.
+// Match the fixture filename and timestamp rather than requiring an exact
+// photo count: registrations and uploads may add more photos to the database.
+function isSeededPhoto(actual, expected) {
+  if (typeof actual.file_name !== 'string') return false;
+  let url;
+  try {
+    url = new URL(actual.file_name);
+  } catch {
+    return false;
+  }
+  return url.protocol === 'https:'
+    && url.hostname === 'res.cloudinary.com'
+    && url.pathname.includes('/image/upload/')
+    && url.pathname.endsWith(`/photoapp-seed/${expected.file_name}`)
+    && new Date(actual.date_time).getTime() === new Date(expected.date_time).getTime();
+}
+
+describe('Project 4: regression tests for authenticated P3 GET endpoints', function () {
   let cookie;
   let apiUsers;
 
@@ -88,22 +107,24 @@ describe('P3 regression: authenticated P2 GET endpoints', function () {
   });
 
   describe('GET /photosOfUser/:id', function () {
-    it('returns all photos, all comments, and exactly the required fields', async function () {
+    it('returns at least the seeded photos, comments, and required P4 fields', async function () {
       await Promise.all(modelUsers.map(async (modelUser) => {
         const user = matchUserByName(apiUsers, modelUser);
         const result = await request(`/photosOfUser/${user._id}`, { cookie });
         assert.equal(result.status, 200, `Photos for ${user.first_name} must return 200`);
         assert.ok(Array.isArray(result.data), 'Photo response must be an array');
         const expectedPhotos = expectedPhotosOf(modelUser._id);
-        assert.equal(result.data.length, expectedPhotos.length, `Wrong photo count for ${user.first_name}`);
+        assert.ok(result.data.length >= expectedPhotos.length, `Missing seeded photos for ${user.first_name}`);
         expectedPhotos.forEach((expected) => {
-          const matches = result.data.filter((photo) => photo.file_name === expected.file_name);
-          assert.equal(matches.length, 1, `Expected one photo called ${expected.file_name}`);
+          const matches = result.data.filter((photo) => isSeededPhoto(photo, expected));
+          assert.equal(matches.length, 1, `Expected one seeded Cloudinary photo called ${expected.file_name}`);
           const actual = matches[0];
           exactFields(actual, photoKeys, 'photo');
           validId(actual._id, 'photo');
           assert.equal(actual.user_id, user._id);
-          assert.equal(actual.file_name, expected.file_name);
+          assert.ok(Array.isArray(actual.likes), 'likes must always be an array');
+          actual.likes.forEach((likeId) => validId(likeId, 'like user ID'));
+          assert.equal(new Set(actual.likes).size, actual.likes.length, 'likes must not contain duplicate users');
           validDate(actual.date_time, expected.date_time, 'photo timestamp');
           assert.ok(Array.isArray(actual.comments), 'comments must always be an array');
           // Other tests may add comments, so every seeded comment must be present.

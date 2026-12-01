@@ -1,14 +1,16 @@
 /**
- * Reset and seed the P3 database from the P1 photo data.
+ * Reset and seed the P4 database using the P3 fixture and Cloudinary image URLs.
  *
- * This is the P2 async/await loader adapted for P3. Students must first add
- * login_name and password_digest to schema/user.js (Problem 1, Part A).
+ * Based on the Fall 2026 P3 async/await loader. Students must have already
+ * added login_name and password_digest to schema/user.js in P3.
  *
- * The instructor-supplied bcrypt digest is for the coursework password "weak".
- * Never use that password or this fixed digest for real accounts.
+ * By default, seeded accounts use the coursework password "weak". For a
+ * public deployment, set SEED_PASSWORD to a strong, private password before
+ * the initial seed. NEVER reset a database containing real user content.
  */
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
+import bcrypt from 'bcrypt';
 import models from './modelData/photoApp.js';
 import User from './schema/user.js';
 import Photo from './schema/photo.js';
@@ -18,8 +20,27 @@ import SchemaInfo from './schema/schemaInfo.js';
 // importing 'dotenv/config' keeps eslint-plugin-import's resolver happy.)
 dotenv.config();
 
-const mongoUrl = process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/project3';
-const SEEDED_PASSWORD_DIGEST = '$2b$10$mY3x4wONMoZP8Mh3DRA7xuggg88zE8HaGgeW8iFnHAwdDwue.gZUC';
+// Prefer P3's MONGO_URL; accept MONGODB_URI for compatibility with older P4 setups.
+const mongoUrl = process.env.MONGO_URL || process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/project3';
+const COURSEWORK_PASSWORD_DIGEST = '$2b$10$mY3x4wONMoZP8Mh3DRA7xuggg88zE8HaGgeW8iFnHAwdDwue.gZUC';
+
+// These are the instructor-provided seeded photos. They are intentionally
+// served from a shared Cloudinary account, independent of each team's own
+// upload preset/cloud name.
+const cloudinaryUrls = {
+  "kenobi1.jpg": "https://res.cloudinary.com/megamukil/image/upload/v1776568710/photoapp-seed/kenobi1.jpg",
+  "kenobi2.jpg": "https://res.cloudinary.com/megamukil/image/upload/v1776568711/photoapp-seed/kenobi2.jpg",
+  "kenobi3.jpg": "https://res.cloudinary.com/megamukil/image/upload/v1776568711/photoapp-seed/kenobi3.jpg",
+  "kenobi4.jpg": "https://res.cloudinary.com/megamukil/image/upload/v1776568712/photoapp-seed/kenobi4.jpg",
+  "ludgate1.jpg": "https://res.cloudinary.com/megamukil/image/upload/v1776568712/photoapp-seed/ludgate1.jpg",
+  "malcolm1.jpg": "https://res.cloudinary.com/megamukil/image/upload/v1776568713/photoapp-seed/malcolm1.jpg",
+  "malcolm2.jpg": "https://res.cloudinary.com/megamukil/image/upload/v1776568713/photoapp-seed/malcolm2.jpg",
+  "ouster.jpg": "https://res.cloudinary.com/megamukil/image/upload/v1776568714/photoapp-seed/ouster.jpg",
+  "ripley1.jpg": "https://res.cloudinary.com/megamukil/image/upload/v1776568714/photoapp-seed/ripley1.jpg",
+  "ripley2.jpg": "https://res.cloudinary.com/megamukil/image/upload/v1776568715/photoapp-seed/ripley2.jpg",
+  "took1.jpg": "https://res.cloudinary.com/megamukil/image/upload/v1776568715/photoapp-seed/took1.jpg",
+  "took2.jpg": "https://res.cloudinary.com/megamukil/image/upload/v1776568716/photoapp-seed/took2.jpg",
+};
 
 async function loadDatabase() {
   try {
@@ -28,6 +49,18 @@ async function loadDatabase() {
     if (!User.schema.path('login_name') || !User.schema.path('password_digest')) {
       throw new Error('First add login_name and password_digest to schema/user.js (P3 Problem 1).');
     }
+
+    const customSeedPassword = process.env.SEED_PASSWORD;
+    if (process.env.NODE_ENV === 'production'
+      && (!customSeedPassword || customSeedPassword.length < 12 || customSeedPassword === 'weak')) {
+      throw new Error('Set a strong SEED_PASSWORD before seeding a production database.');
+    }
+    if (customSeedPassword !== undefined && !customSeedPassword.trim()) {
+      throw new Error('SEED_PASSWORD must not be blank.');
+    }
+    const seededPasswordDigest = customSeedPassword
+      ? await bcrypt.hash(customSeedPassword, 10)
+      : COURSEWORK_PASSWORD_DIGEST;
 
     await mongoose.connect(mongoUrl);
     console.log('Connected to MongoDB');
@@ -52,7 +85,7 @@ async function loadDatabase() {
       description: user.description,
       occupation: user.occupation,
       login_name: user.last_name.toLowerCase(),
-      password_digest: SEEDED_PASSWORD_DIGEST,
+      password_digest: seededPasswordDigest,
     })));
     const idMap = new Map(modelUsers.map((user, i) => [user._id, savedUsers[i]._id]));
     modelUsers.forEach((user) => console.log(`Added user: ${user.first_name} ${user.last_name}`));
@@ -69,11 +102,16 @@ async function loadDatabase() {
         if (savedComments.some((comment) => !comment.user_id)) {
           throw new Error(`Unknown comment author on photo ${photo.file_name}`);
         }
+        const seededPhotoUrl = cloudinaryUrls[photo.file_name];
+        if (!seededPhotoUrl) {
+          throw new Error(`Missing Cloudinary URL mapping for seeded photo '${photo.file_name}'`);
+        }
         return {
-          file_name: photo.file_name,
+          file_name: seededPhotoUrl,
           date_time: photo.date_time,
           user_id: idMap.get(photo.user_id),
           comments: savedComments,
+          likes: [],
         };
       });
     await Photo.insertMany(photoDocs);

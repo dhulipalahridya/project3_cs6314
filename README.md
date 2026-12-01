@@ -97,3 +97,51 @@ The React app is in `frontend_code/` and uses:
 - TanStack Query for session, user, photo, login, logout, registration, and comment server state
 - React Router for login, profile, photo, and protected navigation
 - `public/images/` for photo assets
+
+## Project 4 platform setup
+
+Project 4 adds Mongo-backed sessions, Docker, Socket.IO photo notifications,
+and authenticated like/unlike requests. Add the following variables to a local
+`.env` file, using real local, Atlas, or deployment values as appropriate:
+
+```text
+MONGO_URL=
+SESSION_SECRET=
+CLIENT_ORIGIN=http://localhost:3000
+PORT=3001
+VITE_API_URL=http://localhost:3001
+CLOUDINARY_CLOUD_NAME=
+VITE_CLOUDINARY_CLOUD_NAME=
+VITE_CLOUDINARY_PRESET=
+VITE_SOCKET_URL=http://localhost:3001
+```
+
+The backend exposes `GET /health`, `POST /photos/:photoId/like`, and Socket.IO
+`photosChanged` notifications. The notification carries no photo or user data;
+clients refetch their photo queries after receiving it.
+
+## Docker verification
+
+The Dockerfile builds the Express backend from the repository root. MongoDB and
+all secrets are supplied at runtime rather than baked into the image:
+
+```powershell
+docker build -t photo-app-backend .
+docker run --rm -p 3001:3001 --env-file .env photo-app-backend
+```
+
+With the container running, verify readiness at
+`http://localhost:3001/health`. The frontend can still run separately with
+`npm run client`.
+
+## Continuous integration
+
+`.github/workflows/main.yml` runs on pull requests targeting `main` and pushes
+to `main`. It installs both dependency sets with `npm ci`, runs lint and build,
+seeds an isolated MongoDB service, starts the backend, and runs the complete
+Mocha integration suite. Do not merge a pull request while this check is
+failing.
+
+Atlas and deployment credentials must be configured in the hosting platform or
+GitHub Actions secrets. Never commit `.env`, passwords, Cloudinary secrets, or
+session secrets.

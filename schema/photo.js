@@ -24,6 +24,11 @@ const photoSchema = new mongoose.Schema({
   user_id: mongoose.Schema.Types.ObjectId,
   // Array of comment objects representing the comments made on this photo.
   comments: [commentSchema],
+  // User IDs who currently like this photo. $addToSet prevents duplicates.
+  likes: {
+    type: [mongoose.Schema.Types.ObjectId],
+    default: [],
+  },
 });
 
 /**
