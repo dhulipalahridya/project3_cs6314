@@ -21,7 +21,7 @@ import SchemaInfo from './schema/schemaInfo.js';
 dotenv.config();
 
 // Prefer P3's MONGO_URL; accept MONGODB_URI for compatibility with older P4 setups.
-const mongoUrl = process.env.MONGO_URL || process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/project3';
+const mongoUrl = process.env.MONGO_URL || process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/project4';
 const COURSEWORK_PASSWORD_DIGEST = '$2b$10$mY3x4wONMoZP8Mh3DRA7xuggg88zE8HaGgeW8iFnHAwdDwue.gZUC';
 
 // These are the instructor-provided seeded photos. They are intentionally

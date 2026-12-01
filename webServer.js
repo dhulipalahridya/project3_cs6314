@@ -16,7 +16,7 @@ import commentRoutes from './routes/comments.js';
 const app = express();
 const httpServer = createServer(app);
 const port = process.env.PORT || 3001;
-const mongoUrl = process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/project3';
+const mongoUrl = process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/project4';
 const clientOrigin = process.env.CLIENT_ORIGIN || 'http://localhost:3000';
 
 app.set('trust proxy', process.env.NODE_ENV === 'production' ? 1 : 0);
