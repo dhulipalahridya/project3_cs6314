@@ -1,6 +1,22 @@
-# Project 3 PhotoSharing App
+# Project 4 PhotoSharing App
 
-This project contains the Express/MongoDB backend at the repository root and the React/TanStack Query frontend in `frontend_code/`.
+This project contains the Express/MongoDB backend at the repository root and
+the React/TanStack Query frontend in `frontend_code/`. It is the CS 6314 course
+project: Project 3 built the authenticated photo-sharing app, and Project 4 adds
+Mongo-backed sessions, Docker packaging, Cloudinary direct uploads, photo likes,
+and Socket.IO photo notifications.
+
+## Project links
+
+| What | Link |
+| --- | --- |
+| Repository | https://github.com/dhulipalahridya/project3_cs6314 |
+| Deployed frontend (Vercel) | `https://your-app.vercel.app` |
+| Deployed backend (Render) | `https://your-render-service.onrender.com` |
+
+The two deployment links are placeholders until the hosts are created; replace
+them with the real Vercel and Render addresses once the deployments in
+[Deploying the frontend to Vercel](#deploying-the-frontend-to-vercel) are live.
 
 ## Requirements
 
@@ -12,12 +28,20 @@ This project contains the Express/MongoDB backend at the repository root and the
 Copy `.env.example` to `.env` and replace the session secret:
 
 ```dotenv
-MONGO_URL=mongodb://127.0.0.1:27017/project3
+MONGO_URL=mongodb://127.0.0.1:27017/project4
 SESSION_SECRET=replace-with-a-long-random-local-secret
 CLIENT_ORIGIN=http://localhost:3000
 PORT=3001
 VITE_API_URL=http://localhost:3001
+CLOUDINARY_CLOUD_NAME=your-cloud-name
+VITE_CLOUDINARY_CLOUD_NAME=your-cloud-name
+VITE_CLOUDINARY_PRESET=your-unsigned-upload-preset
+VITE_SOCKET_URL=http://localhost:3001
 ```
+
+The Cloudinary and Socket.IO variables are explained in
+[Cloudinary direct upload](#cloudinary-direct-upload) and
+[Likes and real-time updates](#likes-and-real-time-updates).
 
 The `.env` file is ignored by Git. Never commit real secrets.
 
@@ -34,7 +58,8 @@ cd ..
 
 ## Load the database
 
-Make sure MongoDB is running, then reset and seed the Project 3 database:
+Make sure MongoDB is running, then reset and seed the Project 4 database
+(`project4` by default):
 
 ```powershell
 node loadDatabase.js
@@ -87,7 +112,7 @@ cd test
 npm test
 ```
 
-The application flow to verify is: logged-out redirect, login, profile/photo loading, browser refresh with the session preserved, posting a comment, and logout removing access to protected views.
+The application flow to verify is: logged-out redirect, login, profile/photo loading, browser refresh with the session preserved, posting a comment, uploading a photo, liking it in a second browser and watching the count update through the Socket.IO refresh, and logout removing access to protected views.
 
 ## Frontend structure
 
