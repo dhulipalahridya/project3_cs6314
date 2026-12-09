@@ -5,7 +5,7 @@
   "description": "Mocha HTTP integration tests for CS 6314 Project 3",
   "type": "module",
   "scripts": {
-    "test": "mocha serverApiTest.js sessionInputApiTest.js studentApiTest.js likeApiTest.js"
+    "test": "mocha serverApiTest.js sessionInputApiTest.js studentApiTest.js likeApiTest.js photoApiTest.js"
   },
   "devDependencies": {
     "mocha": "^12.0.3"
