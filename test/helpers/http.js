@@ -7,7 +7,9 @@ import assert from 'node:assert/strict';
 
 const baseUrl = (process.env.API_BASE_URL || 'http://127.0.0.1:3001').replace(/\/$/, '');
 
-export const SEEDED_PASSWORD = 'weak';
+// Local coursework seeds use "weak"; production/Atlas seeds must provide the
+// strong password through SEEDED_PASSWORD instead of committing it to tests.
+export const SEEDED_PASSWORD = process.env.SEEDED_PASSWORD || 'weak';
 export const mongoIdPattern = /^[a-f\d]{24}$/i;
 
 export async function request(path, { method = 'GET', body, cookie } = {}) {
