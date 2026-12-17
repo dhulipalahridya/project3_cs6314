@@ -2,6 +2,9 @@ node_modules/
 test/node_modules/
 dist/
 .env
-*.env.local
+.env.*
+!.env.example
+frontend_code/.env.example
 .DS_Store
 npm-debug.log*
+.vercel/
