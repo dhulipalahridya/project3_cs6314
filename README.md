@@ -11,12 +11,11 @@ and Socket.IO photo notifications.
 | What | Link |
 | --- | --- |
 | Repository | https://github.com/dhulipalahridya/project3_cs6314 |
-| Deployed frontend (Vercel) | `https://your-app.vercel.app` |
-| Deployed backend (Render) | `https://your-render-service.onrender.com` |
+| Deployed frontend (Vercel) | `https://project4cs6314.vercel.app` |
+| Deployed backend (Render) | `https://cs6314-photo-sharing-api.onrender.com` |
 
-The two deployment links are placeholders until the hosts are created; replace
-them with the real Vercel and Render addresses once the deployments in
-[Deploying the frontend to Vercel](#deploying-the-frontend-to-vercel) are live.
+The deployment links above are the live Project 4 frontend and backend
+addresses.
 
 ## Requirements
 
@@ -229,8 +228,8 @@ same-origin and deep links such as `/users/<id>/photos` load correctly.
 1. Import the repository into Vercel with the **Root Directory** left at the
    repository root. The build command is `npm run build` and the output
    directory is `frontend_code/dist`; both are set in `vercel.json`.
-2. Replace `YOUR-RENDER-SERVICE.onrender.com` in the `/api/:path*` rewrite
-   destination with the deployed Render hostname, then redeploy.
+2. The `/api/:path*` rewrite points to the deployed Render hostname; redeploy
+   after changing the backend URL or Vercel environment variables.
 3. Add these environment variables in Vercel (Production and Preview) before
    building:
 
