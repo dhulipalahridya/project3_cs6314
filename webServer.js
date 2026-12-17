@@ -19,6 +19,15 @@ const port = process.env.PORT || 3001;
 const mongoUrl = process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/project4';
 const clientOrigin = process.env.CLIENT_ORIGIN || 'http://localhost:3000';
 
+function databaseLogTarget(connectionString) {
+  try {
+    const parsed = new URL(connectionString);
+    return `${parsed.hostname}${parsed.pathname || ''}`;
+  } catch {
+    return 'configured MongoDB connection';
+  }
+}
+
 app.set('trust proxy', process.env.NODE_ENV === 'production' ? 1 : 0);
 
 // ── CORS ─────────────────────────────────────────────────────────────────────
@@ -74,7 +83,7 @@ app.use('/commentsOfPhoto', commentRoutes); // add comment (protected)
 async function startServer() {
   try {
     await mongoose.connect(mongoUrl);
-    console.log(`Connected to MongoDB at ${mongoUrl}`);
+    console.log(`Connected to MongoDB at ${databaseLogTarget(mongoUrl)}`);
     httpServer.listen(port, () => console.log(`Server running on port ${port}`));
   } catch (err) {
     console.error('Could not connect to MongoDB:', err);
